@@ -66,6 +66,10 @@ import { set as setConfig } from "../../js/ConfigStorage";
 import { isExpertModeEnabled } from "../../js/utils/isExpertModeEnabled";
 import { isNetworkOnlyBrowser } from "../../js/utils/checkCompatibility";
 import ConnectOptionsDialog from "./ConnectOptionsDialog.vue";
+import { OFFLINE_PATH } from "../../js/protocols/OfflineBoardSerial";
+import { addBoard, boardLabel, listBoards, setActiveBoard } from "../../js/offline/store";
+import { useOfflineBoard } from "../../composables/useOfflineBoard";
+import { boardChanged, offlineState } from "../../js/offline/offlineState";
 
 type ConnectMode = "virtual" | "manual";
 
@@ -161,6 +165,9 @@ export default defineComponent({
                 return i18n.getMessage("disconnectVirtual");
             }
             const path = connectedTo.value || "";
+            if (path === OFFLINE_PATH) {
+                return offlineLabel.value;
+            }
             if (path.startsWith("bluetooth")) {
                 return i18n.getMessage("disconnectBluetooth");
             }
@@ -180,6 +187,52 @@ export default defineComponent({
         const usbPorts = computed(() => DeviceHandler.currentUsbPorts);
         const bluetoothPorts = computed(() => DeviceHandler.currentBluetoothPorts);
 
+        const offlineBoards = computed(() => {
+            void offlineState.version;
+            return listBoards();
+        });
+        const offlineBoard = computed(() => offlineBoards.value.find((b) => b.active)?.rec ?? null);
+        const offlineLabel = computed(() => i18n.getMessage("offlineBoardPort", [boardLabel(offlineBoard.value)]));
+
+        function openBoardFile() {
+            const input = document.createElement("input");
+            input.type = "file";
+            input.accept = ".json,application/json";
+            input.onchange = async () => {
+                const file = input.files?.[0];
+                if (!file) {
+                    return;
+                }
+                try {
+                    // Replaces the offline board of the same drone, or takes a free place.
+                    addBoard(useOfflineBoard().parseFile(await file.text()));
+                    boardChanged();
+                    selectAndConnect(OFFLINE_PATH);
+                } catch (e) {
+                    globalThis.alert?.(`${i18n.getMessage("offlineOpenFailed")} ${(e as Error).message}`);
+                }
+            };
+            input.click();
+        }
+
+        function buildOfflineItems() {
+            const items: DropdownMenuItem[] = [
+                { label: i18n.getMessage("offlineOpenFile"), icon: "i-lucide-folder-open", onSelect: openBoardFile },
+            ];
+            for (const b of offlineBoards.value) {
+                items.push({
+                    label: i18n.getMessage("offlineBoardPort", [boardLabel(b.rec)]),
+                    icon: "i-lucide-hard-drive",
+                    onSelect: () => {
+                        setActiveBoard(b.index);
+                        boardChanged();
+                        selectAndConnect(OFFLINE_PATH);
+                    },
+                });
+            }
+            return items;
+        }
+
         const selectedDisplayName = computed(() => {
             const path = selectedDevice.value;
             if (!path || path === "noselection") {
@@ -195,6 +248,9 @@ export default defineComponent({
             }
             if (selectedDevice.value === "virtual") {
                 return i18n.getMessage("connectVirtual");
+            }
+            if (selectedDevice.value === OFFLINE_PATH) {
+                return offlineLabel.value;
             }
             // "manual" is never in the device lists, so name it by its bookmark or address.
             if (selectedDevice.value === "manual") {
@@ -243,6 +299,7 @@ export default defineComponent({
                 ...portItems(DeviceHandler.showUsbOption ? usbPorts.value : [], "i-lucide-cpu"),
                 ...portItems(DeviceHandler.showBluetoothOption ? bluetoothPorts.value : [], "i-lucide-bluetooth"),
                 ...portItems(DeviceHandler.showTcpOption ? tcpPorts.value : [], "i-lucide-wifi"),
+                ...buildOfflineItems(),
                 ...(expertMode && DeviceHandler.showVirtualMode ? buildVirtualItems() : []),
                 ...(DeviceHandler.manualModeAvailable() ? buildManualItems() : []),
             ];

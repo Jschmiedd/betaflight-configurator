@@ -36,6 +36,7 @@
 
             <!-- Info panels in responsive multi-column grid -->
             <div class="setup-info-grid">
+                <OfflineBox />
                 <UiBox
                     :title="$t('initialSetupInfoHead')"
                     :help="$t('initialSetupInfoHeadHelp')"
@@ -307,6 +308,7 @@ import UiBox from "../elements/UiBox.vue";
 import InfoGrid from "@/components/InfoGrid.vue";
 import WikiButton from "@/components/elements/WikiButton.vue";
 import HelpIcon from "@/components/elements/HelpIcon.vue";
+import OfflineBox from "@/components/offline/OfflineBox.vue";
 import semver from "semver";
 import { useFlightControllerStore } from "../../stores/fc";
 import { isExpertModeEnabled } from "../../js/utils/isExpertModeEnabled";

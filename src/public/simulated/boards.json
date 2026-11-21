@@ -1,0 +1,14 @@
+{
+    "SPEEDYBEEF405MINI/BTFL_2026.6.2": {
+        "name": "SPEEDYBEEF405MINI",
+        "firmware": "BTFL 2026.6.2",
+        "api": "1.48.0",
+        "folder": "simulated/SPEEDYBEEF405MINI/BTFL_2026.6.2/"
+    },
+    "SPEEDYBEEF405MINI/BTFL_2025.12.2": {
+        "name": "SPEEDYBEEF405MINI",
+        "firmware": "BTFL 2025.12.2",
+        "api": "1.47.0",
+        "folder": "simulated/SPEEDYBEEF405MINI/BTFL_2025.12.2/"
+    }
+}

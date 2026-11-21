@@ -21,6 +21,7 @@
                     <Sidebar />
                     <div class="clear-both"></div>
                 </div>
+                <OfflineBar />
                 <div id="content" @scroll.passive="onContentScroll">
                     <keep-alive :include="keptAliveTabs">
                         <component
@@ -61,6 +62,7 @@ import { onKeyStroke, useMediaQuery } from "@vueuse/core";
 import ConnectButton from "./components/device-picker/ConnectButton.vue";
 import GlobalDialogs from "./components/dialogs/GlobalDialogs.vue";
 import LogPanel from "./components/log/LogPanel.vue";
+import OfflineBar from "./components/offline/OfflineBar.vue";
 import Sidebar from "./components/sidebar/Sidebar.vue";
 import PortUsageModule from "./js/port_usage";
 import { i18n } from "./js/localization";

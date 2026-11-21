@@ -19,6 +19,7 @@
  * If not, see <http://www.gnu.org/licenses/>.
  */
 
+import { OFFLINE_PATH } from "./protocols/OfflineBoardSerial";
 import { i18n } from "./localization";
 // NOTE: this is a circular dependency, needs investigating
 import Features from "./Features";
@@ -498,7 +499,13 @@ function beginConnect(selectedDevice: string, automatic: boolean) {
     // Manual/TCP targets (e.g. an ELRS Wi-Fi module) have a longer handshake over a slow AP, so
     // give them a wider window than the enumerated-serial default before the safety net calls
     // the attempt failed.
-    const connectAttemptTimeout = selectedDevice === "manual" ? 20000 : 10000;
+    // The offline board prepares its simulated board (the board's exact firmware) on the first connection.
+    let connectAttemptTimeout = 10000;
+    if (selectedDevice === OFFLINE_PATH) {
+        connectAttemptTimeout = 180000;
+    } else if (selectedDevice === "manual") {
+        connectAttemptTimeout = 20000;
+    }
     addTimeout(
         "connectAttempt",
         function () {

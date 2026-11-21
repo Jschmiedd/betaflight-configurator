@@ -124,6 +124,192 @@
         "message": "Virtual Mode (Experimental)",
         "description": "Configure a Virtual Flight Controller without the need of a physical FC."
     },
+    "offlineBoardChanged": {
+        "message": "The real board has changed since the harvest ($1 diff all line(s) differ), for example:\n$2\n\nSending will replace these settings with the ones prepared offline. Advice: Cancel, then harvest the board again.\n\nBoard backup saved on the computer: $3\n\nSend anyway?"
+    },
+    "offlineBoardUnknown": {
+        "message": "This board was changed by a previous sending that could not be read back: it is impossible to know whether it changed since. Advice: Cancel, then harvest the board again.\n\nBoard backup saved on the computer: $1\n\nSend anyway?"
+    },
+    "offlineSendCancelledBackup": {
+        "message": "Sending cancelled: nothing was written. Board backup saved on the computer: $1."
+    },
+    "offlineBackupFailed": {
+        "message": "Sending stopped before any write: the board backup (diff all) could not be read ($1)."
+    },
+    "offlineSendCut": {
+        "message": "USB link cut during sending: nothing was saved in the board memory. If the battery stayed connected, the changes already sent stay active until the next restart: unplug the battery and USB before flying, then check with diff all. Backup: $1."
+    },
+    "offlineSentNotVerified": {
+        "message": "The board could not be read back after saving: check with diff all. Backup: $1."
+    },
+    "offlineSentLost": {
+        "message": "WARNING: after saving, the board seems back to factory settings (cut during saving?). Do not fly: paste the backup $1 in the CLI tab, then save."
+    },
+    "offlineRiskyConfirm": {
+        "message": "WARNING: these changes affect the motors, mixer, failsafe, arming or board orientation. Check each line (new, then before):\n\n$1\n\nProps off. Continue?"
+    },
+    "offlineRiskyBefore": {
+        "message": "before: $1"
+    },
+    "offlineVerifyAllOk": {
+        "message": "Board read back after saving: $1 setting(s) checked one by one, all in place."
+    },
+    "offlineVerifyPartial": {
+        "message": "Board read back after saving: $1 setting(s) checked one by one, all in place; $2 other(s) not read back one by one (another profile or tab settings): check them on screen."
+    },
+    "offlineVerifyNone": {
+        "message": "Board read back after saving: it is not back to factory settings. Settings sent by the tabs are not read back one by one: check them on screen."
+    },
+    "offlineVerifyMismatch": {
+        "message": "WARNING: after saving, $1 setting(s) do not have the value sent: $2. Do not fly before checking (diff all). Backup: $3."
+    },
+    "offlineBackupsKept": {
+        "message": "Board backups made before a sending (kept in this browser): $1. Restore: paste the file in the CLI tab, then save."
+    },
+    "offlineBackupDownload": {
+        "message": "Download"
+    },
+    "offlineRiskyDefault": {
+        "message": "default value"
+    },
+    "offlineRiskyTabSetting": {
+        "message": "tab setting: compare with the backup"
+    },
+    "offlineVerifyPending": {
+        "message": "The board is rebooting. Click \"Connect\": it will be read back setting by setting at connection (Setup tab). Backup: $1."
+    },
+    "offlineVerifyAtConnection": {
+        "message": "Board read back after the last saving:"
+    },
+    "offlineVerifyNotRead": {
+        "message": "The board could not be read back setting by setting ($1 setting(s) not read back): check with diff all. Backup: $2."
+    },
+    "offlineSendForbidden": {
+        "message": "Sending refused: \"$1\" is not a setting. Nothing was sent. Only settings are sent, never a command that acts on the board at once (motors, passthrough…)."
+    },
+    "offlineBoardName": {
+        "message": "Offline board"
+    },
+    "offlineBoardPort": {
+        "message": "Offline board: $1"
+    },
+    "offlineTitle": {
+        "message": "Set up offline"
+    },
+    "offlineHarvestHelp": {
+        "message": "Harvest the board: the software opens every tab by itself and keeps everything the board shows (a blank board too). Nothing is written to the board. Then, with the board unplugged, pick \"Offline board\" in the port list: the same tabs open, with the harvested configuration."
+    },
+    "offlineHarvest": {
+        "message": "Harvest this board"
+    },
+    "offlineHarvesting": {
+        "message": "Harvest: $1 / $2 ($3)…"
+    },
+    "offlineHarvested": {
+        "message": "Board harvested: $1. It is kept in this browser."
+    },
+    "offlineHarvestWait": {
+        "message": "The software opens each tab by itself: do not unplug the board."
+    },
+    "offlinePending": {
+        "message": "$1 change(s) prepared offline for this board, not sent yet."
+    },
+    "offlineOtherBoard": {
+        "message": "$1 change(s) prepared offline for another board ($2): they are only sent to the harvested board."
+    },
+    "offlineOtherFirmware": {
+        "message": "$1 change(s) prepared with another firmware on this board ($2): harvest again before sending."
+    },
+    "offlineOtherProfile": {
+        "message": "$1 change(s) prepared offline with other active profiles (harvest: $2): select these profiles on the board again, or harvest again, before sending."
+    },
+    "offlineHarvestDiscard": {
+        "message": "$1 change(s) prepared offline are not sent yet. A new harvest replaces the offline board: they will be lost.\n\nTo keep them: \"Cancel\", then \"Send the prepared changes\".\n\nHarvest anyway?"
+    },
+    "offlineSend": {
+        "message": "Send the prepared changes"
+    },
+    "offlineSendList": {
+        "message": "What will be sent:"
+    },
+    "offlineSendMore": {
+        "message": "… and $1 more."
+    },
+    "offlineSendProfilePid": {
+        "message": "PID profile $1"
+    },
+    "offlineSendProfileRates": {
+        "message": "rate profile $1"
+    },
+    "offlineSendProfiles": {
+        "message": "Warning: after sending, the real board will be on $1 (chosen offline). Cancel to go back to the right profile offline, then save."
+    },
+    "offlineSendConfirm": {
+        "message": "Send $1 change(s) prepared offline to the board, then save?\n\nProps off. At the first refused command nothing is saved. The board reboots at the end."
+    },
+    "offlineSending": {
+        "message": "Sending the prepared changes: do not unplug the board."
+    },
+    "offlineSent": {
+        "message": "$1 change(s) sent and saved. The board reboots."
+    },
+    "offlineSendRefused": {
+        "message": "Change refused by the board ($1: $2). Nothing was saved: the board reboots without saving."
+    },
+    "offlineSendFailed": {
+        "message": "Cannot send:"
+    },
+    "offlineOpenFile": {
+        "message": "Open a board file…"
+    },
+    "offlineOpenFailed": {
+        "message": "Board file not opened:"
+    },
+    "offlinePortsRefused": {
+        "message": "Ports refused by the firmware ($1): on the real board, all ports would be reset to defaults at reboot, receiver included. Fix them in the Ports tab: nothing is sent until then."
+    },
+    "offlineKept": {
+        "message": "Offline boards kept in this browser: $1 of $2."
+    },
+    "offlineKeptLine": {
+        "message": "harvested on $1 · prepared changes: $2"
+    },
+    "offlineRemove": {
+        "message": "Remove"
+    },
+    "offlineRemoveConfirm": {
+        "message": "Remove the offline board “$1” from this browser?"
+    },
+    "offlineRemoveConfirmPending": {
+        "message": "Remove the offline board “$1”? Its $2 prepared change(s), not sent yet, will be lost."
+    },
+    "offlineFull": {
+        "message": "$1 offline boards are already kept: remove one first (Setup tab list), then harvest."
+    },
+    "offlineNotReread": {
+        "message": "$1 kind(s) of change cannot be read back offline (the tab shows the old value); they will still be sent."
+    },
+    "offlineHarvestFailed": {
+        "message": "Cannot harvest:"
+    },
+    "offlineDownload": {
+        "message": "Save the board file"
+    },
+    "offlineConnected": {
+        "message": "Offline board: $1, harvested on $2. Nothing is sent to a board."
+    },
+    "offlineWrites": {
+        "message": "Changes prepared offline: $1."
+    },
+    "offlineSimulated": {
+        "message": "Simulated board: this board's exact firmware (the one on the real board) runs in the browser. Changes count once saved (\"Save and reboot\"). Live data (sensors, battery, CPU load) comes from the simulation, not the drone."
+    },
+    "offlinePreparing": {
+        "message": "Preparing the simulated board: loading the harvested configuration into the board's firmware (a few seconds)…"
+    },
+    "offlineSimulatedUnavailable": {
+        "message": "Simulated board not used ($1): the offline board replays the harvest."
+    },
     "portsSelectPermission": {
         "message": "--- I can't find my USB device ---",
         "description": "Option in the port selection dropdown to allow the user to give permissions to the system to access the device."
