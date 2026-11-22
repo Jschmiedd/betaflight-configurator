@@ -20,6 +20,7 @@
  */
 
 import { describe, expect, it } from "vitest";
+import english from "../../../locales/en/messages.json";
 import {
     MAX_KEPT_BACKUPS,
     backupFileName,
@@ -194,6 +195,13 @@ describe("read back setting by setting", () => {
             mismatches: [],
             unchecked: 1,
         });
+    });
+
+    it("says once that the board reboots after a sending, whether the read back waits or could not be done", () => {
+        const pending = `${english.offlineSent.message} ${english.offlineVerifyPending.message}`;
+        const notVerified = `${english.offlineSent.message} ${english.offlineSentNotVerified.message}`;
+        expect(pending.match(/reboot/gi)).toHaveLength(1);
+        expect(notVerified.match(/reboot/gi)).toHaveLength(1);
     });
 
     it("never says everything is in place without a real read back", () => {

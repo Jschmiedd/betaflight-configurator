@@ -176,7 +176,7 @@
         "message": "tab setting: compare with the backup"
     },
     "offlineVerifyPending": {
-        "message": "The board is rebooting. Click \"Connect\": it will be read back setting by setting at connection (Setup tab). Backup: $1."
+        "message": "Click \"Connect\": it will be read back setting by setting at connection (Setup tab). Backup: $1."
     },
     "offlineVerifyNotRead": {
         "message": "The board could not be read back setting by setting ($1 setting(s) not read back): check with diff all. Backup: $2."
