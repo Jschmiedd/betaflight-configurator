@@ -21,8 +21,8 @@
                     <Sidebar />
                     <div class="clear-both"></div>
                 </div>
-                <OfflineBar />
                 <div id="content" @scroll.passive="onContentScroll">
+                    <OfflineBar />
                     <keep-alive :include="keptAliveTabs">
                         <component
                             :is="activeTabComponent"
