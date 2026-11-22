@@ -178,9 +178,6 @@
     "offlineVerifyPending": {
         "message": "The board is rebooting. Click \"Connect\": it will be read back setting by setting at connection (Setup tab). Backup: $1."
     },
-    "offlineVerifyAtConnection": {
-        "message": "Board read back after the last saving:"
-    },
     "offlineVerifyNotRead": {
         "message": "The board could not be read back setting by setting ($1 setting(s) not read back): check with diff all. Backup: $2."
     },

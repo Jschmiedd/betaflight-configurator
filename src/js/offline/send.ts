@@ -39,6 +39,7 @@ import {
     settingLines,
     type Backup,
     type RiskyChange,
+    type SaveResult,
 } from "./writeGuard";
 import { fromHex } from "./frames";
 import { boardIdentity, sameBoard } from "./identity";
@@ -72,8 +73,11 @@ export interface SendResult {
     count?: number;
     verified?: boolean;
     lost?: boolean;
-    /** Never set by sendPrepared: TrueGlide's result has no per-setting read back either. */
+    /** The board rebooted without reconnecting: it is read back at its next connection. */
+    pending?: boolean;
+    checked?: number;
     mismatches?: string[];
+    unchecked?: number;
     index?: number;
     write?: Write;
     reply?: string;
@@ -117,6 +121,21 @@ async function sendOne(write: Write): Promise<string | null> {
         return "refused by the board";
     }
     return null;
+}
+
+/** What a successful sending reports: the read back after saving goes with it, pending or not. */
+export function sentResult(count: number, saved: SaveResult, file: string): SendResult {
+    return {
+        ok: true,
+        count,
+        verified: saved.verified,
+        lost: saved.lost,
+        pending: saved.pending,
+        checked: saved.checked,
+        mismatches: saved.mismatches,
+        unchecked: saved.unchecked,
+        file,
+    };
 }
 
 export async function sendPrepared({
@@ -256,5 +275,5 @@ export async function sendPrepared({
     };
     saveBoard(rec);
     boardChanged();
-    return { ok: true, count: writes.length, verified: saved.verified, lost: saved.lost, file: backup.file };
+    return sentResult(writes.length, saved, backup.file);
 }

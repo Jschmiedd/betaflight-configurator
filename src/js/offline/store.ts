@@ -234,6 +234,10 @@ function isObject(v: unknown): boolean {
     return v !== null && typeof v === "object" && !Array.isArray(v);
 }
 
+function isCliAnswers(v: unknown): boolean {
+    return isObject(v) && Object.values(v as object).every((lines) => Array.isArray(lines));
+}
+
 /** Opens a board file (JSON text); refuses another format or another version. */
 export function parseBoardFile(text: unknown, table: CodeTable | null = null): Recording {
     if (typeof text !== "string" || text.length > MAX_BOARD_FILE_CHARS) {
@@ -251,20 +255,23 @@ export function parseBoardFile(text: unknown, table: CodeTable | null = null): R
     if (o.version !== VERSION) {
         throw new Error(`Board file version not supported: ${o.version}.`);
     }
+    const commands = o.simulated?.commands;
     if (
         !isObject(o.msp) ||
-        (o.cli !== undefined && !isObject(o.cli)) ||
-        (o.writes !== undefined && !Array.isArray(o.writes))
+        (o.unsupported !== undefined && !isObject(o.unsupported)) ||
+        (o.cli !== undefined && !isCliAnswers(o.cli)) ||
+        (o.writes !== undefined && !Array.isArray(o.writes)) ||
+        (commands !== undefined && !Array.isArray(commands))
     ) {
         throw new Error("Board file incomplete (no harvest): refused.");
     }
+    // The offline board reads these three on every request: a file without them is an empty harvest, not a crash.
+    o.unsupported ??= {};
+    o.cli ??= {};
+    o.writes ??= [];
     // a board file may only hold settings (nothing that acts at once)
     if (table) {
-        const commands = o.simulated?.commands;
         const simulatedWrites: UncheckedWrite[] = [];
-        if (commands !== undefined && !Array.isArray(commands)) {
-            throw new Error("Board file incomplete (no harvest): refused.");
-        }
         for (const cli of commands ?? []) {
             simulatedWrites.push({ cli });
         }

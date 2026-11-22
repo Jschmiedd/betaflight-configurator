@@ -173,6 +173,24 @@ describe("offline board: harvest and replay", () => {
         expect(() => parseBoardFile(JSON.stringify(badCommands), MSPCodes)).toThrow(/refused/);
         expect(() => parseBoardFile('{"format":"trueglide-drone"}')).toThrow(/not a Betaflight offline board file/);
     });
+
+    it("board file without refused reads or CLI answers: opens as an empty harvest, and the board answers", () => {
+        const file = { format: FORMAT, version: 1, board: {}, msp: { [key(MSPCodes.MSP_PID, "")]: "2d501e" } };
+        const rec = parseBoardFile(JSON.stringify(file), MSPCodes);
+        expect(rec.unsupported).toEqual({});
+        expect(rec.cli).toEqual({});
+        expect(rec.writes).toEqual([]);
+        const board = new OfflineBoard(rec, writeCodes(MSPCodes));
+        expect(() => board.handle(u8(MSP.encode_message_v1(MSPCodes.MSP_SET_PID, [50, 80, 30])))).not.toThrow();
+        expect(() => board.handle(u8(MSP.encode_message_cli("get motor_poles")))).not.toThrow();
+    });
+
+    it("board file with damaged CLI answers or refused reads: refused when opened", () => {
+        const damagedCli = { ...emptyRecording(), cli: { "get motor_poles": "motor_poles = 14" } };
+        const damagedUnsupported = { ...emptyRecording(), unsupported: ["x"] };
+        expect(() => parseBoardFile(JSON.stringify(damagedCli))).toThrow(/refused/);
+        expect(() => parseBoardFile(JSON.stringify(damagedUnsupported))).toThrow(/refused/);
+    });
 });
 
 describe("offline board: writes read back like the firmware", () => {

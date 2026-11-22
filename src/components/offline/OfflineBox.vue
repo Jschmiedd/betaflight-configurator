@@ -113,7 +113,7 @@ onMounted(async () => {
     if (!r) {
         return;
     }
-    const text = `${msg("offlineVerifyAtConnection")} ${verificationMessage(r, r.file, msg)}`;
+    const text = verificationMessage(r, r.file, msg);
     state.sentOk = r.verified && !r.lost && !r.mismatches?.length;
     state.sent = text;
     state.version++;
