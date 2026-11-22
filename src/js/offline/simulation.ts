@@ -28,8 +28,8 @@
  *  - offline tuning: the app talks to the simulated board as to a connected board;
  *  - sending: the commands are the difference between the starting "dump all" and the tuned simulated board's.
  *
- * The worker files are prebuilt: their message types ("demarrer", "entree", "lire", "prete", "sortie",
- * "redemarrage", "memoire") are part of them.
+ * The worker files are prebuilt: their message types ("start", "input", "read", "ready", "output", "restart",
+ * "memory") are part of them.
  */
 
 import { dumpDelta, dumpLines } from "./delta";
@@ -53,7 +53,7 @@ interface BoardFields {
 interface WorkerMessage {
     type?: string;
     port?: number;
-    octets?: Uint8Array;
+    bytes?: Uint8Array;
     eeprom?: Uint8Array | null;
 }
 
@@ -99,10 +99,10 @@ export function uidNumbers(uid: string | null | undefined): number[] | null {
     return [0, 8, 16].map((i) => Number.parseInt(uid.slice(i, i + 8), 16));
 }
 
-export function toBase64(octets: ArrayLike<number>): string {
+export function toBase64(bytes: ArrayLike<number>): string {
     let s = "";
-    for (let i = 0; i < octets.length; i++) {
-        s += String.fromCharCode(octets[i]);
+    for (let i = 0; i < bytes.length; i++) {
+        s += String.fromCharCode(bytes[i]);
     }
     return btoa(s);
 }
@@ -123,7 +123,7 @@ export class SimulatedBoard extends EventTarget {
 
     constructor(simulation: Simulation, base = globalThis.location?.href) {
         super();
-        this.url = new URL(`${simulation.folder}carte_worker.js`, base);
+        this.url = new URL(`${simulation.folder}simulated-board-worker.js`, base);
     }
 
     /** Starts the board; resolves when its firmware answers (like a board just plugged in). */
@@ -133,18 +133,18 @@ export class SimulatedBoard extends EventTarget {
         this.worker = worker;
         worker.onmessage = (e: MessageEvent<WorkerMessage>) => {
             const m = e.data;
-            if (m.type === "sortie" && m.port === 0 && m.octets) {
-                this.text += String.fromCharCode(...m.octets);
-                this.dispatchEvent(new CustomEvent("output", { detail: m.octets }));
-            } else if (m.type === "redemarrage") {
+            if (m.type === "output" && m.port === 0 && m.bytes) {
+                this.text += String.fromCharCode(...m.bytes);
+                this.dispatchEvent(new CustomEvent("output", { detail: m.bytes }));
+            } else if (m.type === "restart") {
                 this.dispatchEvent(new CustomEvent("reboot", { detail: m.eeprom }));
-            } else if (m.type === "memoire") {
+            } else if (m.type === "memory") {
                 this.dispatchEvent(new CustomEvent("memory", { detail: m.eeprom }));
             }
         };
         const ready = new Promise<void>((resolve) => {
             const listen = (e: MessageEvent<WorkerMessage>) => {
-                if (e.data?.type === "prete") {
+                if (e.data?.type === "ready") {
                     worker.removeEventListener("message", listen);
                     resolve();
                 }
@@ -155,7 +155,7 @@ export class SimulatedBoard extends EventTarget {
         if (eeprom) {
             memory = eeprom.slice();
         }
-        worker.postMessage({ type: "demarrer", eeprom: memory, uid });
+        worker.postMessage({ type: "start", eeprom: memory, uid });
         await ready;
         // The firmware boots: it answers MSP_API_VERSION when it is ready.
         for (let i = 0; i < 100; i++) {
@@ -169,8 +169,8 @@ export class SimulatedBoard extends EventTarget {
         throw new Error("the simulated board does not answer");
     }
 
-    send(octets: ArrayLike<number>): void {
-        this.worker?.postMessage({ type: "entree", octets: Uint8Array.from(octets) });
+    send(bytes: ArrayLike<number>): void {
+        this.worker?.postMessage({ type: "input", bytes: Uint8Array.from(bytes) });
     }
 
     /** One CLI command; returns its answer (lines, without the prompt). */
@@ -203,7 +203,7 @@ export class SimulatedBoard extends EventTarget {
                 once: true,
             }),
         );
-        this.worker?.postMessage({ type: "lire" });
+        this.worker?.postMessage({ type: "read" });
         return read;
     }
 

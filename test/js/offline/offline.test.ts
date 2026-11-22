@@ -171,7 +171,7 @@ describe("offline board: harvest and replay", () => {
         expect(() => parseBoardFile("{")).toThrow(/unreadable/);
         const badCommands = { ...emptyRecording(), simulated: { commands: "set p_roll = 50" } };
         expect(() => parseBoardFile(JSON.stringify(badCommands), MSPCodes)).toThrow(/refused/);
-        expect(() => parseBoardFile('{"format":"trueglide-drone"}')).toThrow(/not a Betaflight offline board file/);
+        expect(() => parseBoardFile('{"format":"other-app-board"}')).toThrow(/not a Betaflight offline board file/);
     });
 
     it("board file without refused reads or CLI answers: opens as an empty harvest, and the board answers", () => {

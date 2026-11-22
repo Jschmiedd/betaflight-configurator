@@ -74,8 +74,8 @@ type ReaderState =
     | "v1sum"
     | "v2sum";
 
-export function crc8(crc: number, octet: number): number {
-    crc ^= octet;
+export function crc8(crc: number, byte: number): number {
+    crc ^= byte;
     for (let i = 0; i < 8; i++) {
         if (crc & 0x80) {
             crc = ((crc << 1) & 0xff) ^ 0xd5;
@@ -86,8 +86,8 @@ export function crc8(crc: number, octet: number): number {
     return crc;
 }
 
-export function hex(octets: ArrayLike<number> | null | undefined): string {
-    return Array.from(octets ?? [], (o) => o.toString(16).padStart(2, "0")).join("");
+export function hex(bytes: ArrayLike<number> | null | undefined): string {
+    return Array.from(bytes ?? [], (o) => o.toString(16).padStart(2, "0")).join("");
 }
 
 export function fromHex(text: string | null | undefined): Uint8Array {
@@ -128,10 +128,10 @@ export class FrameReader {
         this.buffer = [];
     }
 
-    feed(octets: ArrayLike<number>): FrameMessage[] {
+    feed(bytes: ArrayLike<number>): FrameMessage[] {
         const out: FrameMessage[] = [];
-        for (let i = 0; i < octets.length; i++) {
-            const message = this.octet(octets[i]);
+        for (let i = 0; i < bytes.length; i++) {
+            const message = this.byte(bytes[i]);
             if (message) {
                 out.push(message);
             }
@@ -139,7 +139,7 @@ export class FrameReader {
         return out;
     }
 
-    private octet(o: number): FrameMessage | null {
+    private byte(o: number): FrameMessage | null {
         const b = this.buffer;
         switch (this.current) {
             case "idle":
@@ -166,7 +166,7 @@ export class FrameReader {
             case "dir":
                 return this.readDirection(o);
             case "cli":
-                return this.cliOctet(o);
+                return this.cliByte(o);
             case "v1len":
                 this.length = o;
                 this.current = "v1code";
@@ -237,7 +237,7 @@ export class FrameReader {
         return null;
     }
 
-    private cliOctet(o: number): FrameMessage | null {
+    private cliByte(o: number): FrameMessage | null {
         if (o !== ETX) {
             this.text.push(o);
             return null;

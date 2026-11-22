@@ -135,9 +135,9 @@ class OfflineBoardSerial extends EventTarget {
         const board = new SimulatedBoard(simulation);
         this.simulatedBoard = board;
         board.addEventListener("output", (e) => {
-            const octets = (e as CustomEvent<Uint8Array>).detail;
-            this.bytesReceived += octets.byteLength;
-            this.dispatchEvent(new CustomEvent("receive", { detail: octets }));
+            const bytes = (e as CustomEvent<Uint8Array>).detail;
+            this.bytesReceived += bytes.byteLength;
+            this.dispatchEvent(new CustomEvent("receive", { detail: bytes }));
         });
         board.addEventListener("reboot", (e) => this.onReboot((e as CustomEvent<Uint8Array>).detail, simulation, uid));
         this.simulation = simulation;
@@ -212,17 +212,17 @@ class OfflineBoardSerial extends EventTarget {
     }
 
     async send(data: ArrayBuffer | Uint8Array): Promise<{ bytesSent: number }> {
-        const octets = new Uint8Array(data);
+        const bytes = new Uint8Array(data);
         if (this.simulatedBoard) {
-            return this.sendSimulated(octets);
+            return this.sendSimulated(bytes);
         }
         if (!this.board) {
             return { bytesSent: 0 };
         }
         const board = this.board;
-        this.bytesSent += octets.byteLength;
+        this.bytesSent += bytes.byteLength;
         const before = board.rec.writes.length;
-        const { replies, events } = board.handle(octets);
+        const { replies, events } = board.handle(bytes);
         if (board.rec.writes.length !== before) {
             // The kept writes stay in the offline board, even after the app is closed.
             saveBoard(board.rec);
@@ -239,19 +239,19 @@ class OfflineBoardSerial extends EventTarget {
                 setTimeout(() => this.disconnect(), 50);
             }
         }, 2);
-        return { bytesSent: octets.byteLength };
+        return { bytesSent: bytes.byteLength };
     }
 
-    private sendSimulated(octets: Uint8Array): { bytesSent: number } {
-        this.bytesSent += octets.byteLength;
-        const messages = this.reader.feed(octets).filter(isMsp);
+    private sendSimulated(bytes: Uint8Array): { bytesSent: number } {
+        this.bytesSent += bytes.byteLength;
+        const messages = this.reader.feed(bytes).filter(isMsp);
         if (messages.some((m) => m.code === MSPCodes.MSP_EEPROM_WRITE)) {
             this.savedWithoutReboot();
         }
         const kept = messages.filter((m) => REFUSED.has(m.code) || NO_EFFECT.has(m.code));
         if (!kept.length) {
-            this.simulatedBoard?.send(octets);
-            return { bytesSent: octets.byteLength };
+            this.simulatedBoard?.send(bytes);
+            return { bytesSent: bytes.byteLength };
         }
         setTimeout(() => {
             for (const m of kept) {
@@ -260,7 +260,7 @@ class OfflineBoardSerial extends EventTarget {
                 this.dispatchEvent(new CustomEvent("receive", { detail: reply }));
             }
         }, 2);
-        return { bytesSent: octets.byteLength };
+        return { bytesSent: bytes.byteLength };
     }
 
     getConnectedDevice(): { path: string; displayName: string } | null {

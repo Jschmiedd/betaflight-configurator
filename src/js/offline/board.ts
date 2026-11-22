@@ -120,8 +120,8 @@ export class Recorder {
     private readonly cliQueue: string[] = [];
     data: Recording = emptyRecording();
 
-    sent(octets: ArrayLike<number>): void {
-        for (const m of this.requests.feed(octets)) {
+    sent(bytes: ArrayLike<number>): void {
+        for (const m of this.requests.feed(bytes)) {
             if (m.type === "msp") {
                 this.lastRequest.set(m.code, hex(m.payload));
             } else if ("command" in m) {
@@ -130,8 +130,8 @@ export class Recorder {
         }
     }
 
-    received(octets: ArrayLike<number>): void {
-        for (const m of this.responses.feed(octets)) {
+    received(bytes: ArrayLike<number>): void {
+        for (const m of this.responses.feed(bytes)) {
             if (m.type === "cli") {
                 const command = this.cliQueue.shift();
                 if (command !== undefined && "lines" in m) {
@@ -216,11 +216,11 @@ export class OfflineBoard {
         }
     }
 
-    handle(octets: ArrayLike<number>): { replies: Uint8Array[]; events: BoardEvent[] } {
+    handle(bytes: ArrayLike<number>): { replies: Uint8Array[]; events: BoardEvent[] } {
         const replies: Uint8Array[] = [];
         const events: BoardEvent[] = [];
-        for (let i = 0; i < octets.length; i++) {
-            const o = octets[i];
+        for (let i = 0; i < bytes.length; i++) {
+            const o = bytes[i];
             // CLI tab: raw text ("#" to enter, then lines), as the serial CLI of the real board
             if (this.rawCli || (o === HASH && this.reader.state === "idle")) {
                 const text = this.rawCliByte(o);
