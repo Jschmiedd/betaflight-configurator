@@ -47,7 +47,7 @@ export function dumpLines(text: unknown): string[] {
 }
 
 /** Each line with the profile it applies to (the last profile selected before it). */
-function withContext(lines: readonly string[]): LineInContext[] {
+export function withContext(lines: readonly string[]): LineInContext[] {
     const out: LineInContext[] = [];
     let current = "";
     for (const line of lines) {

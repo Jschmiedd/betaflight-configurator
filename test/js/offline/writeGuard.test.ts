@@ -181,6 +181,21 @@ describe("read back setting by setting", () => {
         expect(r).toEqual({ checked: 1, mismatches: [], unchecked: 2 });
     });
 
+    it("finds a setting of a profile in the diff, in that profile's section only", async () => {
+        const diff = ["profile 1", "set p_roll = 60", "profile 3", "set p_roll = 52", "profile 3"];
+        const getFn = get({});
+        expect(await verifySent(["profile 3", "set p_roll = 52"], diff, getFn)).toEqual({
+            checked: 1,
+            mismatches: [],
+            unchecked: 0,
+        });
+        expect(await verifySent(["profile 1", "set p_roll = 52"], diff, getFn)).toEqual({
+            checked: 0,
+            mismatches: [],
+            unchecked: 1,
+        });
+    });
+
     it("never says everything is in place without a real read back", () => {
         expect(verificationMessage({ verified: true, checked: 0, mismatches: [], unchecked: 3 }, "f.txt", msg)).toBe(
             "offlineVerifyNotRead(3|f.txt)",

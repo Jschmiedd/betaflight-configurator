@@ -37,6 +37,7 @@ import {
 import { getConnectionState, State } from "../connection_state";
 import { useFlightControllerStore } from "../../stores/fc";
 import { isUsableDiff } from "./cliSafety";
+import { withContext } from "./delta";
 import { boardIdentity } from "./identity";
 
 /** Translates a message key with its $1, $2… arguments. */
@@ -397,24 +398,29 @@ async function readBack(name: string, getFn: CliSend): Promise<string[] | null |
 
 /**
  * Settings sent, read back after saving: each "set x = v" outside a profile change is read back by "get x"; the
- * other lines are looked for in the "diff all" read back.
+ * other lines are looked for in the "diff all" read back, a setting of a profile in that profile's section.
  */
 export async function verifySent(
     commands: readonly unknown[] | null | undefined,
     afterDiff: readonly unknown[],
     getFn: CliSend = (c) => send(c, { timeoutMs: 5000 }),
 ): Promise<VerifyResult> {
-    const after = new Set(settingLines(afterDiff).map((l) => l.toLowerCase()));
+    const after = new Set(withContext(settingLines(afterDiff)).map((l) => `${l.context}|${l.line}`.toLowerCase()));
     const result: VerifyResult = { checked: 0, mismatches: [], unchecked: 0 };
-    let inProfile = false;
+    let profile = "";
     for (const command of commands ?? []) {
         const c = String(command).trim();
         if (/^(profile|rateprofile|battery_profile|osd_profile)\s+\d+$/i.test(c)) {
-            inProfile = true;
+            profile = c;
             continue;
         }
         const set = c.match(/^set\s+(\w+)\s*=\s*(.*)$/i);
-        if (set && !inProfile) {
+        // A setting of a profile is looked for in the diff, in the section of that same profile.
+        let context = "";
+        if (set) {
+            context = profile;
+        }
+        if (set && !profile) {
             const reply = await readBack(set[1], getFn);
             if (reply === null) {
                 result.unchecked++;
@@ -429,7 +435,7 @@ export async function verifySent(
             if (value === null || value.toLowerCase() !== set[2].trim().toLowerCase()) {
                 result.mismatches.push(`${set[1]}: sent ${set[2].trim()}, read back ${value ?? "?"}`);
             }
-        } else if (!set && after.has(c.toLowerCase())) {
+        } else if (after.has(`${context}|${c}`.toLowerCase())) {
             result.checked++;
         } else {
             result.unchecked++;
