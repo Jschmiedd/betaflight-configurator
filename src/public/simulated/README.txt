@@ -11,5 +11,5 @@ CLOUD_BUILD USE_DSHOT USE_SERIALRX USE_SERIALRX_CRSF USE_TELEMETRY USE_TELEMETRY
 USE_LED_STRIP USE_VTX USE_OSD_SD USE_OSD_HD USE_PINIO USE_ALTITUDE_HOLD, Emscripten 7.0.1.
 
 Complete sources (Betaflight patch per version, build script, options):
-https://github.com/Jschmiedd/Firmware-TrueGlide/tree/8adbf0c6a4886c6483d67b2c9ce6713c7f11cb58/trueglide/betaflight
+https://github.com/Jschmiedd/Firmware-TrueGlide/tree/2d2ae288521a4f2a254037781ef12406df31241c/trueglide/betaflight
 Build: trueglide/betaflight/construire.sh <folder> <board line of options.txt> betaflight
