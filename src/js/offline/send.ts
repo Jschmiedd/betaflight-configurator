@@ -48,6 +48,7 @@ import { findBoardIndex, loadBoard, saveBoard, setActiveBoard } from "./store";
 import { boardChanged } from "./offlineState";
 import { cliRefused } from "./cliSafety";
 import { forbiddenWrite } from "./safety";
+import { restoreCommands } from "./profiles";
 import type { Write } from "./board";
 
 export type SendFailure =
@@ -152,7 +153,7 @@ export async function sendPrepared({
     }
     const rec = loadBoard();
     // Simulated board: CLI commands drawn from the "dump all"; otherwise, the writes kept by the offline board.
-    let writes: Write[] = rec?.writes ?? [];
+    let writes: Write[] = [...(rec?.writes ?? []), ...restoreCommands(rec, rec?.writes)];
     if (rec?.simulated?.commands?.length) {
         writes = rec.simulated.commands.map((cli) => ({ cli }));
     }

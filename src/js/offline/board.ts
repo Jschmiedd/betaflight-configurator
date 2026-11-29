@@ -29,6 +29,7 @@ import { isSettingCommand } from "./cliSafety";
 import { FrameReader, encodeCli, encodeResponse, fromHex, hex, type FrameMessage, type MspMessage } from "./frames";
 import type { BoardIdentity } from "./identity";
 import { applyCliSet, applyWrite } from "./writes";
+import { profileGet, profileSwitch, setOutsideActive } from "./profiles";
 
 export type { BoardIdentity } from "./identity";
 
@@ -347,13 +348,26 @@ export class OfflineBoard {
 
     cli(command: string): string[] {
         const c = command.trim();
+        // a setting of another profile than the active one: its value from the harvest and the settings kept
+        const fromProfile = profileGet(this.rec, c);
+        if (fromProfile) {
+            return fromProfile;
+        }
         if (c in this.rec.cli) {
             return this.rec.cli[c];
+        }
+        // profile selection: kept for sending, the next settings go to that profile
+        const selection = profileSwitch(this.rec, c);
+        if (selection) {
+            if (selection.ok) {
+                this.rec.writes.push({ cli: c.toLowerCase().replace(/\s+/g, " ") });
+            }
+            return selection.reply;
         }
         if (!c || CLI_READ.test(c)) {
             return [`# ${c}`, "# (offline board: no harvested answer for this command)"];
         }
-        if (/^(save|exit|defaults|bl|dfu|reboot|flash_erase)\b|^(profile|rateprofile|battery_profile)\s+\d/i.test(c)) {
+        if (/^(save|exit|defaults|bl|dfu|reboot|flash_erase)\b|^battery_profile\s+\d/i.test(c)) {
             return [`# ${c}: not possible offline`];
         }
         // only settings: never a command that acts on the board at once (motors, passthrough…)
@@ -361,7 +375,11 @@ export class OfflineBoard {
             return [`# ${c}: refused offline (only settings are kept for sending)`];
         }
         this.rec.writes.push({ cli: c });
-        applyCliSet(this.rec, c);
+        // the tabs show the active profile: a setting of another profile leaves them unchanged
+        const set = c.match(/^set\s+(\w+)\s*=/i);
+        if (!set || !setOutsideActive(this.rec, set[1])) {
+            applyCliSet(this.rec, c);
+        }
         return [`# ${c}`];
     }
 }
