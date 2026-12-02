@@ -35,7 +35,12 @@ import { addBoard } from "./store";
 import { harvestTabs } from "./harvestTabs";
 import { boardIdentity } from "./identity";
 import { boardChanged, offlineState } from "./offlineState";
-import type { Recording } from "./board";
+import { codeNames, type CodeTable, type Recording } from "./board";
+import { fromHex } from "./frames";
+import { profileCount } from "./profiles";
+import { harvestProfiles, profileKeys } from "./profileHarvest";
+import MSP from "../msp";
+import MSPCodes from "../msp/MSPCodes";
 
 function wait(ms: number): Promise<void> {
     return new Promise((resolve) => setTimeout(resolve, ms));
@@ -69,6 +74,55 @@ async function settle({ quietMs = 1200, minMs = 1500, maxMs = 10000 } = {}): Pro
             return;
         }
     }
+}
+
+/**
+ * Reads every PID and rate profile that is not active, for the PID tab offline. MSP_SELECT_SETTING only changes the
+ * profile in RAM; the active profiles are selected again at the end, and their replies read again for the recorder.
+ */
+async function harvestOtherProfiles(recording: Recording, recorder: NonNullable<typeof serial.recorder>) {
+    const { pidProfile, rateProfile } = recording.board;
+    if (!Number.isInteger(pidProfile) || !Number.isInteger(rateProfile)) {
+        return;
+    }
+    const config = useFlightControllerStore().config;
+    const names = codeNames(MSPCodes as unknown as CodeTable);
+    const request = (code: number, param: string) => {
+        if (param) {
+            return MSP.promise(code, fromHex(param));
+        }
+        return MSP.promise(code);
+    };
+    recording.profiles = await harvestProfiles({
+        msp: recording.msp,
+        names,
+        active: { pid: pidProfile as number, rate: rateProfile as number },
+        counts: {
+            pid: config.numProfiles || profileCount(recording, "profile"),
+            rate: config.numberOfRateProfiles || profileCount(recording, "rateprofile"),
+        },
+        io: {
+            select: (value) => MSP.promise(MSPCodes.MSP_SELECT_SETTING, [value]),
+            shown: async () => {
+                await MSP.promise(MSPCodes.MSP_STATUS_EX);
+                return { pid: config.profile, rate: config.rateProfile };
+            },
+            read: async (code, param) => {
+                await request(code, param);
+                const k = `${code}:${param}`;
+                if (recorder.data.unsupported[k]) {
+                    return null;
+                }
+                return recorder.data.msp[k] ?? null;
+            },
+        },
+    });
+    for (const k of [...profileKeys(recording.msp, names, "pid"), ...profileKeys(recording.msp, names, "rate")]) {
+        const at = k.indexOf(":");
+        await request(Number(k.slice(0, at)), k.slice(at + 1));
+    }
+    // the app shows the active profiles again
+    await MSP.promise(MSPCodes.MSP_STATUS_EX);
 }
 
 function errorText(error: unknown): string {
@@ -111,6 +165,7 @@ export async function harvest(): Promise<Recording | null> {
         recording.date = new Date().toISOString();
         recording.board = boardIdentity(config);
         recording.writes = [];
+        await harvestOtherProfiles(recording, recorder);
         // The harvest replaces the board of the same drone (same unique ID), otherwise takes a free place.
         addBoard(recording);
         offlineState.done = recording.board.craft || recording.board.name || "?";

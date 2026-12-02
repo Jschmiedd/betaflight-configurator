@@ -30,6 +30,13 @@ import { FrameReader, encodeCli, encodeResponse, fromHex, hex, type FrameMessage
 import type { BoardIdentity } from "./identity";
 import { applyCliSet, applyWrite } from "./writes";
 import { profileGet, profileSwitch, setOutsideActive } from "./profiles";
+import {
+    applyToViewedProfile,
+    profileResponse,
+    selectProfile,
+    shareCommonBytes,
+    type HarvestedProfiles,
+} from "./profileHarvest";
 
 export type { BoardIdentity } from "./identity";
 
@@ -65,6 +72,7 @@ export interface Recording {
     cli: Record<string, string[]>;
     writes: Write[];
     notReread?: number[];
+    profiles?: HarvestedProfiles;
     simulated?: SimulatedState;
     reference?: string[] | null;
     sentAt?: string;
@@ -177,8 +185,8 @@ export const LIVE_CODE_NAMES = [
 ];
 
 /**
- * Switching, copying or resetting a profile: the harvest only knows the active profile, the offline board cannot
- * show the others. Refused offline (the app shows its usual error).
+ * Copying or resetting a profile: refused offline (the app shows its usual error). Selecting a profile
+ * (MSP_SELECT_SETTING) is accepted when the harvest read every profile (profileHarvest.ts), refused otherwise.
  */
 export const OFFLINE_REFUSED_NAMES = ["MSP_SELECT_SETTING", "MSP_COPY_PROFILE", "MSP_SET_RESET_CURR_PID"];
 
@@ -302,6 +310,16 @@ export class OfflineBoard {
         const k = key(m.code, m.payload);
         const { writes, live } = this.codes;
         const refused = new Uint8Array(0);
+        const names = this.codes.names;
+        // profile selected in the PID tab: kept for sending as "profile N"
+        if (names && m.code === names.MSP_SELECT_SETTING) {
+            const selection = selectProfile(this.rec, m.payload[0] ?? 0);
+            if (selection) {
+                this.rec.writes.push({ cli: selection });
+                return { reply: encodeResponse(m.version, m.code) };
+            }
+            return { reply: encodeResponse(m.version, m.code, refused, true) };
+        }
         if (this.codes.refused?.has(m.code)) {
             return { reply: encodeResponse(m.version, m.code, refused, true) };
         }
@@ -312,13 +330,20 @@ export class OfflineBoard {
         if (writes.has(m.code) && !live.has(m.code)) {
             this.rec.writes.push({ code: m.code, payload: hex(m.payload) });
             // the matching read returns the new value; otherwise it is noted (display not up to date)
-            if (this.codes.names && !applyWrite(this.rec, this.codes.names, m.code, m.payload)) {
+            if (names && !this.applyToShownProfile(names, m)) {
                 this.rec.notReread = [...new Set([...(this.rec.notReread ?? []), m.code])];
+            }
+            if (names) {
+                shareCommonBytes(this.rec, names);
             }
             return { reply: encodeResponse(m.version, m.code) };
         }
         if (live.has(m.code)) {
             return { reply: encodeResponse(m.version, m.code), event: this.liveEvent(m.code) };
+        }
+        const shown = names && profileResponse(this.rec, names, k);
+        if (shown) {
+            return { reply: encodeResponse(m.version, m.code, fromHex(shown)) };
         }
         if (k in this.rec.msp) {
             return { reply: encodeResponse(m.version, m.code, fromHex(this.rec.msp[k])) };
@@ -334,6 +359,12 @@ export class OfflineBoard {
             return { reply: encodeResponse(m.version, m.code, fromHex(this.rec.msp[best])) };
         }
         return { reply: encodeResponse(m.version, m.code, refused, true) };
+    }
+
+    /** A write goes to the profile shown in the tab; true when the matching read is up to date. */
+    private applyToShownProfile(names: Record<string, number>, m: MspMessage): boolean {
+        const onProfile = applyToViewedProfile(this.rec, names, (copy) => applyWrite(copy, names, m.code, m.payload));
+        return onProfile ?? applyWrite(this.rec, names, m.code, m.payload);
     }
 
     private readRefused(code: number): boolean {

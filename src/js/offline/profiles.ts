@@ -215,3 +215,15 @@ export function restoreCommands(
     const kinds: Kind[] = ["profile", "rateprofile"];
     return kinds.filter((k) => used.has(k)).map((k) => ({ cli: `${k} ${active[k]}` }));
 }
+
+/** PID profile each write goes to, by position: the harvested active one, then each "profile N" kept, in order. */
+export function pidProfileOfWrites(writes: readonly Write[], active: number | null): (number | null)[] {
+    let running = active;
+    return writes.map((w) => {
+        const sw = switchOf(cliOf(w));
+        if (sw?.kind === "profile") {
+            running = sw.n;
+        }
+        return running;
+    });
+}

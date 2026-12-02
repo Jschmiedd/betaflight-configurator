@@ -269,7 +269,45 @@ export const PID_DEFAULTS: Record<string, number> = {
     pidsum_limit_yaw: 400,
 };
 
-function pidBefore(name: string, before: readonly string[]): { line: string | null; value: number } {
+const PROFILE_HEADER = /^(profile|rateprofile|battery_profile|osd_profile)\s+(\d+)$/i;
+
+/** Lines of the backup in the section of PID profile N; all the lines when the profile is unknown. */
+function profileSectionLines(before: readonly string[], profile: number | null): readonly string[] {
+    if (profile === null) {
+        return before;
+    }
+    const out: string[] = [];
+    let inside = false;
+    for (const l of before) {
+        const h = l.match(PROFILE_HEADER);
+        if (h) {
+            inside = h[1].toLowerCase() === "profile" && Number(h[2]) === profile;
+        } else if (inside) {
+            out.push(l);
+        }
+    }
+    return out;
+}
+
+/** Active PID profile of the backup: its last "profile N" line ("restore original profile selection"). */
+export function activePidProfile(before: readonly string[]): number | null {
+    let active: number | null = null;
+    for (const l of before) {
+        const h = l.match(PROFILE_HEADER);
+        if (h && h[1].toLowerCase() === "profile") {
+            active = Number(h[2]);
+        }
+    }
+    return active;
+}
+
+/** PIDs belong to a profile: the value before is the one of the backup in that profile, else the firmware default. */
+function pidBefore(
+    name: string,
+    all: readonly string[],
+    profile: number | null,
+): { line: string | null; value: number } {
+    const before = profileSectionLines(all, profile);
     const line = before.find((l) => new RegExp(`^set\\s+${name}\\s*=`, "i").test(l)) ?? null;
     if (line) {
         return { line, value: Number(line.split("=")[1]) };
@@ -301,8 +339,10 @@ export function pidChangeIsLarge(before: number, after: number): boolean {
 export function pidMspRisky(
     bytes: readonly number[] | null | undefined,
     backupLines: readonly unknown[],
+    profile: number | null = null,
 ): RiskyChange[] {
     const before = settingLines(backupLines);
+    const inProfile = profile ?? activePidProfile(before);
     const axes = ["roll", "pitch", "yaw"];
     const terms = ["p", "i", "d"];
     const out: RiskyChange[] = [];
@@ -313,7 +353,7 @@ export function pidMspRisky(
                 return;
             }
             const name = `${t}_${axis}`;
-            const b = pidBefore(name, before);
+            const b = pidBefore(name, before, inProfile);
             if (pidChangeIsLarge(b.value, value)) {
                 out.push({ command: `set ${name} = ${value} (PID tab)`, before: b.line });
             }
@@ -347,16 +387,24 @@ function previousLine(c: string, before: readonly string[]): string | null {
 export function riskyChanges(
     commands: readonly unknown[] | null | undefined,
     backupLines: readonly unknown[],
+    startProfile: number | null = null,
 ): RiskyChange[] {
     const before = settingLines(backupLines);
     const out: RiskyChange[] = [];
+    // PID profile the next settings go to: the active one, then each "profile N" of the list
+    let profile = startProfile ?? activePidProfile(before);
     for (const command of commands ?? []) {
         const c = String(command).trim();
+        const selection = c.match(/^profile\s+(\d+)$/i);
+        if (selection) {
+            profile = Number(selection[1]);
+            continue;
+        }
         let previous: string | null;
         const set = c.match(/^set\s+(\w+)\s*=/i);
         const pid = c.match(PID_SET);
         if (pid) {
-            const b = pidBefore(pid[1].toLowerCase(), before);
+            const b = pidBefore(pid[1].toLowerCase(), before, profile);
             previous = b.line;
             if (!pidChangeIsLarge(b.value, Number(pid[2]))) {
                 continue;

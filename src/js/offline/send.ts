@@ -48,7 +48,7 @@ import { findBoardIndex, loadBoard, saveBoard, setActiveBoard } from "./store";
 import { boardChanged } from "./offlineState";
 import { cliRefused } from "./cliSafety";
 import { forbiddenWrite } from "./safety";
-import { restoreCommands } from "./profiles";
+import { harvestedProfiles, pidProfileOfWrites, restoreCommands } from "./profiles";
 import type { Write } from "./board";
 
 export type SendFailure =
@@ -217,15 +217,21 @@ export async function sendPrepared({
     const riskyCodes = new Set(
         RISKY_MSP_NAMES.map((n) => MSP_CODE_TABLE[n]).filter((c): c is number => typeof c === "number"),
     );
+    // a PID sent is compared with the value of its own profile
+    const startProfile = harvestedProfiles(rec)?.profile ?? null;
+    const profileOf = pidProfileOfWrites(writes, startProfile);
     const risky: RiskyChange[] = [
-        ...riskyChanges(cliCommands, backup.lines),
+        ...riskyChanges(cliCommands, backup.lines, startProfile),
         ...mspWrites
             .filter((w) => riskyCodes.has(Number(w.code)))
             .map((w) => ({ command: codeName(Number(w.code)), before: "tab" })),
         // PID changed a lot from the PID tab.
-        ...mspWrites
-            .filter((w) => Number(w.code) === MSPCodes.MSP_SET_PID)
-            .flatMap((w) => pidMspRisky([...fromHex(w.payload)], backup.lines)),
+        ...writes.flatMap((w, i) => {
+            if (!isMspWrite(w) || Number(w.code) !== MSPCodes.MSP_SET_PID) {
+                return [];
+            }
+            return pidMspRisky([...fromHex(w.payload)], backup.lines, profileOf[i]);
+        }),
     ];
     if (risky.length && !risksOk) {
         return { ok: false, reason: "risky", risky, file: backup.file, backup };
