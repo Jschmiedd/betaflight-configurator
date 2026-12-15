@@ -21,7 +21,7 @@
 
 import { ref } from "vue";
 import DeviceHandler from "../device_handler";
-import FileSystem from "../FileSystem";
+import FileSystem, { type PickedFile } from "../FileSystem";
 import { generateFilename } from "./generate_filename";
 import { gui_log } from "../gui_log";
 import { i18n } from "../localization";
@@ -97,6 +97,7 @@ class AutoBackup {
     invalidCharCount = 0;
     /** Told whether the backup succeeded, so the caller can go on to flash. */
     callback: ((result: boolean) => void) | null = null;
+    file: PickedFile | null = null;
     // Store bound handler references to ensure proper removal
     boundReadSerialAdapter: SerialListener | null = null;
     boundHandleConnect: SerialListener | null = null;
@@ -191,24 +192,34 @@ class AutoBackup {
         void serial.disconnect();
     }
 
-    async save(data: string) {
-        console.log("Saving backup");
+    // Chrome opens the save dialog only within a few seconds of the click, so the file is
+    // picked before the dump starts
+    async pickFile() {
         const prefix = "cli_backup";
         const suffix = "txt";
         const filename = generateFilename(prefix, suffix);
-        let result = false;
 
         try {
-            const file = await FileSystem.pickSaveFile(
+            return await FileSystem.pickSaveFile(
                 filename,
                 i18n.getMessage("fileSystemPickerFiles", { typeof: suffix.toUpperCase() }),
                 `.${suffix}`,
                 "auto-backup-file",
             );
+        } catch (error) {
+            console.error("Error picking the backup file:", error);
+            return null;
+        }
+    }
 
-            if (file) {
-                console.log("Saving config to:", file.name);
-                await FileSystem.writeFile(file, data);
+    async save(data: string) {
+        console.log("Saving backup");
+        let result = false;
+
+        try {
+            if (this.file) {
+                console.log("Saving config to:", this.file.name);
+                await FileSystem.writeFile(this.file, data);
                 result = true;
             }
         } catch (error) {
@@ -384,11 +395,12 @@ class AutoBackup {
         this.sendSerial(`${line}\n`, callback);
     }
 
-    execute(callback: (result: boolean) => void) {
+    async execute(callback: (result: boolean) => void) {
         // Reset state at the beginning of a new run
         this.resetBuffer();
         this.callback = callback;
         this.cleanupListeners();
+        this.file = null;
 
         const port = DeviceHandler.devicePicker.selectedDevice;
         const baud = DeviceHandler.devicePicker.selectedBauds;
@@ -400,6 +412,11 @@ class AutoBackup {
                 this.callback(true);
             }
         } else if (DeviceHandler.isSerialDevicePath(port)) {
+            this.file = (await this.pickFile()) ?? null;
+            if (!this.file) {
+                this.callback?.(false);
+                return;
+            }
             this.boundHandleConnect = this.handleConnect.bind(this);
             serial.addEventListener("connect", this.boundHandleConnect, { once: true });
             void serial.connect(port, { baudRate: baud }, undefined);

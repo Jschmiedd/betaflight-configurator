@@ -25,7 +25,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // ports under their OS path ("/dev/ttyACM0", "COM8"), not Web Serial's "serial_N", so a prefix
 // check skipped them and never called back, which left Flash hanging.
 
-const { handler, serialConnect, guiLog } = vi.hoisted(() => {
+const { handler, serialConnect, guiLog, pickSaveFile } = vi.hoisted(() => {
     const listed = ["serial_1", "/dev/ttyACM0", "COM8"];
     return {
         handler: {
@@ -34,6 +34,7 @@ const { handler, serialConnect, guiLog } = vi.hoisted(() => {
         },
         serialConnect: vi.fn(async () => true),
         guiLog: vi.fn(),
+        pickSaveFile: vi.fn(),
     };
 });
 
@@ -47,7 +48,8 @@ vi.mock("../../src/js/serial", () => ({
 }));
 vi.mock("../../src/js/gui_log", () => ({ gui_log: guiLog }));
 vi.mock("../../src/js/localization", () => ({ i18n: { getMessage: (key: string) => key } }));
-vi.mock("../../src/js/FileSystem", () => ({ default: {} }));
+vi.mock("../../src/js/FileSystem", () => ({ default: { pickSaveFile } }));
+vi.mock("../../src/js/utils/generate_filename", () => ({ generateFilename: () => "cli_backup.txt" }));
 
 import AutoBackup from "../../src/js/utils/AutoBackup";
 
@@ -55,36 +57,65 @@ describe("AutoBackup.execute port routing", () => {
     beforeEach(() => {
         serialConnect.mockClear();
         guiLog.mockClear();
+        pickSaveFile.mockReset();
+        pickSaveFile.mockResolvedValue({ name: "cli_backup.txt" });
     });
 
-    it.each(["serial_1", "/dev/ttyACM0", "COM8"])("connects to the listed serial port %s", (port) => {
+    it.each(["serial_1", "/dev/ttyACM0", "COM8"])("connects to the listed serial port %s", async (port) => {
         handler.devicePicker.selectedDevice = port;
         const callback = vi.fn();
 
-        AutoBackup.execute(callback);
+        await AutoBackup.execute(callback);
 
         expect(serialConnect).toHaveBeenCalledWith(port, { baudRate: 115200 }, undefined);
         expect(callback).not.toHaveBeenCalled();
     });
 
-    it("skips the backup on an Android port and lets the flash go ahead", () => {
+    it("skips the backup on an Android port and lets the flash go ahead", async () => {
         handler.devicePicker.selectedDevice = "capacitor-usb-1";
         const callback = vi.fn();
 
-        AutoBackup.execute(callback);
+        await AutoBackup.execute(callback);
 
+        expect(pickSaveFile).not.toHaveBeenCalled();
         expect(serialConnect).not.toHaveBeenCalled();
         expect(callback).toHaveBeenCalledWith(true);
     });
 
-    it("reports a port that is not a serial port and calls back, so Flash does not hang", () => {
+    it("reports a port that is not a serial port and calls back, so Flash does not hang", async () => {
         handler.devicePicker.selectedDevice = "usb_316B387E3331";
         const callback = vi.fn();
 
-        AutoBackup.execute(callback);
+        await AutoBackup.execute(callback);
 
         expect(serialConnect).not.toHaveBeenCalled();
         expect(guiLog).toHaveBeenCalledWith("firmwareFlasherNoValidPort");
+        expect(callback).toHaveBeenCalledWith(false);
+    });
+
+    it("picks the backup file before it connects to the board", async () => {
+        handler.devicePicker.selectedDevice = "serial_1";
+
+        await AutoBackup.execute(vi.fn());
+
+        expect(pickSaveFile).toHaveBeenCalledOnce();
+        expect(pickSaveFile.mock.invocationCallOrder[0]).toBeLessThan(serialConnect.mock.invocationCallOrder[0]);
+    });
+
+    it.each([
+        [
+            "cancelled",
+            () => pickSaveFile.mockRejectedValue(Object.assign(new Error("aborted"), { name: "AbortError" })),
+        ],
+        ["refused", () => pickSaveFile.mockResolvedValue(null)],
+    ])("does not connect to the board when the file picker is %s", async (_, setUp) => {
+        handler.devicePicker.selectedDevice = "serial_1";
+        setUp();
+        const callback = vi.fn();
+
+        await AutoBackup.execute(callback);
+
+        expect(serialConnect).not.toHaveBeenCalled();
         expect(callback).toHaveBeenCalledWith(false);
     });
 });
