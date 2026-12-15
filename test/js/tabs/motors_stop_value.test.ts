@@ -1,3 +1,24 @@
+/*
+ * This file is part of Betaflight.
+ *
+ * Betaflight is free software. You can redistribute this software
+ * and/or modify this software under the terms of the GNU General
+ * Public License as published by the Free Software Foundation,
+ * either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * Betaflight is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ *
+ * See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public
+ * License along with this software.
+ *
+ * If not, see <http://www.gnu.org/licenses/>.
+ */
+
 import { createApp, h } from "vue";
 import { createPinia, getActivePinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -77,8 +98,13 @@ vi.mock("@/composables/motors/useMotorTesting", () => ({
     }),
 }));
 
+const motorLimits = vi.hoisted(() => ({
+    motorPulseLimits: { min: 0, max: 2000 },
+    deadband3dLimits: { low: { min: 1250, max: 1600 }, high: { min: 1400, max: 1750 } },
+}));
+
 vi.mock("@/composables/motors/useMotorConfiguration", () => ({
-    useMotorConfiguration: () => ({ setupConfigWatchers: vi.fn() }),
+    useMotorConfiguration: () => ({ setupConfigWatchers: vi.fn(), ...motorLimits }),
 }));
 
 vi.mock("@/composables/motors/useMotorDataPolling", () => ({
@@ -511,5 +537,44 @@ describe("MotorsTab 3D motor-stop-value wiring", () => {
             expect(sendMotorCommand).toHaveBeenCalledTimes(1);
             expect(sendMotorCommand.mock.calls[0][0][0]).toBe(1025);
         });
+    });
+});
+
+describe("MotorsTab input limits", () => {
+    beforeEach(() => {
+        setActivePinia(createPinia());
+        fcStore = useFlightControllerStore();
+    });
+
+    afterEach(() => {
+        motorLimits.motorPulseLimits = { min: 0, max: 2000 };
+        motorLimits.deadband3dLimits = { low: { min: 1250, max: 1600 }, high: { min: 1400, max: 1750 } };
+    });
+
+    /** aria-valuemin and aria-valuemax of the number field showing `value`. */
+    function limitsOf(container: HTMLElement, value: number) {
+        const inputs = [...container.querySelectorAll<HTMLInputElement>('input[role="spinbutton"]')].filter(
+            (input) => input.getAttribute("aria-valuenow") === String(value),
+        );
+        expect(inputs).toHaveLength(1);
+        return { min: Number(inputs[0].getAttribute("aria-valuemin")), max: Number(inputs[0].getAttribute("aria-valuemax")) };
+    }
+
+    it("passes the composable limits to the pulse and 3D deadband inputs", async () => {
+        motorLimits.motorPulseLimits = { min: 751, max: 1999 };
+        motorLimits.deadband3dLimits = { low: { min: 1251, max: 1499 }, high: { min: 1501, max: 1749 } };
+        configureFc({ enable3d: true, neutral: 1460, protocolIndex: PWM_ANALOG_PROTOCOL_INDEX });
+        fcStore.motorConfig.mincommand = 1010;
+        fcStore.motorConfig.maxthrottle = 1990;
+        fcStore.motor3dConfig.deadband3d_low = 1300;
+        fcStore.motor3dConfig.deadband3d_high = 1700;
+        const tab = mountMotorsTab();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(limitsOf(tab.container, 1010)).toEqual({ min: 751, max: 1999 });
+        expect(limitsOf(tab.container, 1990)).toEqual({ min: 751, max: 1999 });
+        expect(limitsOf(tab.container, 1300)).toEqual({ min: 1251, max: 1499 });
+        expect(limitsOf(tab.container, 1700)).toEqual({ min: 1501, max: 1749 });
+        tab.unmount();
     });
 });

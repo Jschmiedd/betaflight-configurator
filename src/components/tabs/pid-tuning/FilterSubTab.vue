@@ -528,7 +528,7 @@
                                 v-model="dterm_notch_hz"
                                 :step="1"
                                 :min="1"
-                                :max="16000"
+                                :max="dtermNotchMax"
                             />
                         </div>
                         <div class="flex flex-col gap-1">
@@ -541,7 +541,7 @@
                                 v-model="dterm_notch_cutoff"
                                 :step="1"
                                 :min="0"
-                                :max="16000"
+                                :max="dtermNotchMax"
                             />
                         </div>
                     </div>
@@ -594,7 +594,8 @@ import {
     calculateNewDTermFilters,
 } from "@/composables/useTuningSliders";
 import semver from "semver";
-import { API_VERSION_1_48 } from "@/js/data_storage";
+import { API_VERSION_1_48, API_VERSION_1_49 } from "@/js/data_storage";
+import { LPF_MAX_HZ } from "@/js/simplifiedTuning";
 import UiBox from "@/components/elements/UiBox.vue";
 import HelpIcon from "@/components/elements/HelpIcon.vue";
 import SettingRow from "@/components/elements/SettingRow.vue";
@@ -965,6 +966,9 @@ const gyro_notch2_cutoff = computed({
     get: () => fcStore.filterConfig.gyro_notch2_cutoff ?? 0,
     set: (value) => (fcStore.filterConfig.gyro_notch2_cutoff = value),
 });
+
+// LPF_MAX_HZ from API 1.49
+const dtermNotchMax = computed(() => (semver.gte(fcStore.config.apiVersion, API_VERSION_1_49) ? LPF_MAX_HZ : 16000));
 
 // RPM Filter
 const hasExtendedRpmFilter = computed(() => semver.gte(fcStore.config.apiVersion, API_VERSION_1_48));

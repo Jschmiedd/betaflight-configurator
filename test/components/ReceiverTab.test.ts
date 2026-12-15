@@ -31,6 +31,7 @@ import { mspHelper } from "../../src/js/msp/MSPHelper";
 import { useConnectionStore } from "../../src/stores/connection";
 import { useFlightControllerStore } from "../../src/stores/fc";
 import { useNavigationStore } from "../../src/stores/navigation";
+import { inputNumberLimits } from "../inputNumberLimits";
 
 const saveToEeprom = vi.fn();
 const reboot = vi.fn();
@@ -195,5 +196,39 @@ describe("Receiver MSP wiring", () => {
 
         expect(popup.setRawRx!([1500, 1600])).toBe(true);
         expect(mspHelper.setRawRx).toHaveBeenCalledExactlyOnceWith([1500, 1600]);
+    });
+});
+
+describe("Receiver 3D deadband throttle limit", () => {
+    let wrapper: ReturnType<typeof mountTab>;
+
+    beforeEach(() => {
+        vi.resetAllMocks();
+        setActivePinia(createPinia());
+        useNavigationStore().activeTab = "receiver";
+        localStorage.clear();
+        vi.mocked(MSP.promise).mockResolvedValue(undefined);
+        vi.mocked(mspHelper.crunch).mockReturnValue([]);
+    });
+
+    afterEach(() => {
+        wrapper.unmount();
+    });
+
+    async function minAt(apiVersion: string) {
+        const fcStore = useFlightControllerStore();
+        fcStore.config.apiVersion = apiVersion;
+        fcStore.rcDeadbandConfig.deadband3d_throttle = 42;
+        wrapper = mountTab();
+        await flushPromises();
+        return inputNumberLimits(wrapper, 42).min;
+    }
+
+    it("allows 0 up to API 1.48", async () => {
+        expect(await minAt("1.48.0")).toBe(0);
+    });
+
+    it("uses the firmware minimum of 1 from API 1.49", async () => {
+        expect(await minAt("1.49.0")).toBe(1);
     });
 });

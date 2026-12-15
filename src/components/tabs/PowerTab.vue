@@ -244,8 +244,8 @@
                                         :id="`amperageoffset-${index}`"
                                         :name="`amperageoffset-${index}`"
                                         :step="1"
-                                        :min="-32000"
-                                        :max="32000"
+                                        :min="getAmperageOffsetLimits(currentConfigs[index].id).min"
+                                        :max="getAmperageOffsetLimits(currentConfigs[index].id).max"
                                         v-model="currentConfigs[index].offset"
                                         orientation="vertical"
                                         size="xs"
@@ -416,6 +416,7 @@ export default defineComponent({
             currentMeterTypes,
             getVoltageMeterLabel,
             getAmperageMeterLabel,
+            getAmperageOffsetLimits,
             isVoltageMeterVisible,
             isCurrentMeterVisible,
             loadData,
@@ -553,6 +554,7 @@ export default defineComponent({
             showCalibration,
             getVoltageMeterLabel,
             getAmperageMeterLabel,
+            getAmperageOffsetLimits,
             isVoltageMeterVisible,
             isCurrentMeterVisible,
             onVoltageMeterSourceChange,

@@ -1,3 +1,24 @@
+/*
+ * This file is part of Betaflight.
+ *
+ * Betaflight is free software. You can redistribute this software
+ * and/or modify this software under the terms of the GNU General
+ * Public License as published by the Free Software Foundation,
+ * either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * Betaflight is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ *
+ * See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public
+ * License along with this software.
+ *
+ * If not, see <http://www.gnu.org/licenses/>.
+ */
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, shallowMount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
@@ -6,6 +27,7 @@ import FailsafeTab from "../../src/components/tabs/FailsafeTab.vue";
 import MSP from "../../src/js/msp";
 import MSPCodes from "../../src/js/msp/MSPCodes";
 import { useFlightControllerStore } from "../../src/stores/fc";
+import { inputNumberLimits } from "../inputNumberLimits";
 
 const saveAndReboot = vi.fn();
 
@@ -165,5 +187,36 @@ describe("Failsafe GPS Rescue return speed", () => {
         vm.gpsRescueGroundSpeed = 2;
 
         expect(useFlightControllerStore().gpsRescue.groundSpeed).toBe(200);
+    });
+});
+
+describe("Failsafe throttle limits", () => {
+    let wrapper: ReturnType<typeof mountTab>;
+
+    beforeEach(() => {
+        vi.resetAllMocks();
+        setActivePinia(createPinia());
+        vi.mocked(MSP.promise).mockResolvedValue(undefined);
+    });
+
+    afterEach(() => {
+        wrapper.unmount();
+    });
+
+    async function limitsAt(apiVersion: string) {
+        const fcStore = useFlightControllerStore();
+        fcStore.config.apiVersion = apiVersion;
+        fcStore.failsafeConfig.failsafe_throttle = 1234;
+        wrapper = mountTab();
+        await flushPromises();
+        return { failsafeThrottle: inputNumberLimits(wrapper, 1234) };
+    }
+
+    it("keeps 0-2000 up to API 1.48", async () => {
+        expect((await limitsAt("1.48.0")).failsafeThrottle).toEqual({ min: 0, max: 2000 });
+    });
+
+    it("raises the minimum to the firmware pulse minimum 750 from API 1.49", async () => {
+        expect((await limitsAt("1.49.0")).failsafeThrottle).toEqual({ min: 750, max: 2000 });
     });
 });

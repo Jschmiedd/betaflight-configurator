@@ -296,7 +296,7 @@
                         v-model="advancedTuning.feedforwardRoll"
                         :step="1"
                         :min="0"
-                        :max="2000"
+                        :max="feedforwardMax"
                         :disabled="rollPitchDisabled"
                         size="xs"
                         orientation="vertical"
@@ -350,7 +350,7 @@
                         v-model="advancedTuning.feedforwardPitch"
                         :step="1"
                         :min="0"
-                        :max="2000"
+                        :max="feedforwardMax"
                         :disabled="rollPitchDisabled"
                         size="xs"
                         orientation="vertical"
@@ -404,7 +404,7 @@
                         v-model="advancedTuning.feedforwardYaw"
                         :step="1"
                         :min="0"
-                        :max="2000"
+                        :max="feedforwardMax"
                         :disabled="yawDisabled"
                         size="xs"
                         orientation="vertical"
@@ -521,7 +521,7 @@
                             v-model="pidMagP"
                             :step="1"
                             :min="0"
-                            :max="255"
+                            :max="magPMax"
                             size="xs"
                             orientation="vertical"
                             class="w-full"
@@ -627,7 +627,7 @@
                         v-model="pidLevelAngle"
                         :step="1"
                         :min="0"
-                        :max="255"
+                        :max="levelAngleStrengthMax"
                         size="xs"
                         orientation="vertical"
                         class="w-full"
@@ -640,7 +640,7 @@
                         v-model="pidLevelHorizon"
                         :step="1"
                         :min="0"
-                        :max="255"
+                        :max="horizonStrengthMax"
                         size="xs"
                         orientation="vertical"
                         class="w-full"
@@ -648,8 +648,8 @@
                     <UInputNumber
                         v-model="pidLevelTransition"
                         :step="1"
-                        :min="0"
-                        :max="255"
+                        :min="levelTransitionMin"
+                        :max="levelTransitionMax"
                         size="xs"
                         orientation="vertical"
                         class="w-full"
@@ -665,7 +665,7 @@
                         v-model="advancedTuning.levelAngleLimit"
                         :step="1"
                         :min="10"
-                        :max="200"
+                        :max="levelAngleLimitMax"
                         size="xs"
                         orientation="vertical"
                         class="w-full"
@@ -881,7 +881,7 @@
                                 v-model="antiGravityGainValue"
                                 :step="0.1"
                                 :min="0.1"
-                                :max="30"
+                                :max="antiGravityGainMax"
                                 :format-options="{ minimumFractionDigits: 1, maximumFractionDigits: 1 }"
                                 size="xs"
                                 orientation="vertical"
@@ -1538,6 +1538,7 @@ import {
 } from "@/composables/useTuningSliders";
 import semver from "semver";
 import { API_VERSION_1_45, API_VERSION_1_47, API_VERSION_1_48, API_VERSION_1_49 } from "@/js/data_storage";
+import { F_GAIN_MAX, PID_GAIN_MAX } from "@/js/simplifiedTuning";
 import UiBox from "@/components/elements/UiBox.vue";
 import HelpIcon from "@/components/elements/HelpIcon.vue";
 import SettingRow from "@/components/elements/SettingRow.vue";
@@ -1923,6 +1924,17 @@ const antiGravityEnabled = computed({
 
 // Anti-gravity gain display value (divided by 10 for API 1.45+, divided by 1000 for older)
 const antiGravityGainScale = computed(() => (isPreApi145.value ? 1000 : 10));
+
+// F_GAIN_MAX, ANTI_GRAVITY_GAIN_MAX (25.0 on screen), ANGLE_LIMIT_MAX and the MSP_SET_PID gain limits from API 1.49
+const isApi149 = computed(() => semver.gte(fcStore.config.apiVersion, API_VERSION_1_49));
+const feedforwardMax = computed(() => (isApi149.value ? F_GAIN_MAX : 2000));
+const levelAngleLimitMax = computed(() => (isApi149.value ? 80 : 200));
+const levelAngleStrengthMax = computed(() => (isApi149.value ? 200 : 255));
+const horizonStrengthMax = computed(() => (isApi149.value ? 100 : 255));
+const levelTransitionMin = computed(() => (isApi149.value ? 10 : 0));
+const levelTransitionMax = computed(() => (isApi149.value ? 200 : 255));
+const magPMax = computed(() => (isApi149.value ? PID_GAIN_MAX : 255));
+const antiGravityGainMax = computed(() => (isApi149.value ? 25 : 30));
 const antiGravityGainValue = computed({
     get: () => fcStore.advancedTuning.antiGravityGain / antiGravityGainScale.value,
     set: (val) => {

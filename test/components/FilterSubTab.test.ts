@@ -27,6 +27,7 @@ import USwitch from "@nuxt/ui/components/Switch.vue";
 import FilterSubTab from "../../src/components/tabs/pid-tuning/FilterSubTab.vue";
 import { useFlightControllerStore } from "../../src/stores/fc";
 import { usePidTuningStore } from "../../src/stores/pidTuning";
+import { inputNumberLimits } from "../inputNumberLimits";
 
 const sliders = vi.hoisted(() => ({
     calculateNewGyroFilters: vi.fn(),
@@ -195,5 +196,40 @@ describe("Filter slider mode switches", () => {
 
             expect(cutoffs()).toEqual(CALCULATED);
         });
+    });
+});
+
+describe("Filter D-term notch limit", () => {
+    let wrapper: Wrapper;
+
+    beforeEach(() => {
+        vi.resetAllMocks();
+        setActivePinia(createPinia());
+        Object.values(sliders).forEach((fn) => fn.mockResolvedValue(undefined));
+    });
+
+    afterEach(() => {
+        wrapper.unmount();
+    });
+
+    async function notchMaxAt(apiVersion: string) {
+        const fcStore = useFlightControllerStore();
+        fcStore.resetState();
+        fcStore.config.apiVersion = apiVersion;
+        fcStore.filterConfig.dterm_notch_hz = 321;
+        fcStore.filterConfig.dterm_notch_cutoff = 123;
+        wrapper = mountTab();
+        await flushPromises();
+        const notchMax = inputNumberLimits(wrapper, 321).max;
+        expect(inputNumberLimits(wrapper, 123).max).toBe(notchMax);
+        return notchMax;
+    }
+
+    it("keeps 16000 Hz up to API 1.48", async () => {
+        expect(await notchMaxAt("1.48.0")).toBe(16000);
+    });
+
+    it("uses the firmware maximum of 1000 Hz from API 1.49", async () => {
+        expect(await notchMaxAt("1.49.0")).toBe(1000);
     });
 });

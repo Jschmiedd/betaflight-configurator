@@ -68,10 +68,10 @@ export interface DtermFilterValues {
     dterm_lowpass2_hz?: number;
 }
 
-const PID_GAIN_MAX = 250;
-const F_GAIN_MAX = 1000;
+export const PID_GAIN_MAX = 250;
+export const F_GAIN_MAX = 1000;
 const DYN_LPF_MAX_HZ = 1000;
-const LPF_MAX_HZ = 1000;
+export const LPF_MAX_HZ = 1000;
 
 const GYRO_LPF1_DYN_MIN_HZ_DEFAULT = 250;
 const GYRO_LPF1_DYN_MAX_HZ_DEFAULT = 500;

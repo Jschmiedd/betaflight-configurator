@@ -179,8 +179,8 @@
                             >
                                 <UInputNumber
                                     v-model="fcStore.motorConfig.mincommand"
-                                    :min="0"
-                                    :max="2000"
+                                    :min="motorPulseLimits.min"
+                                    :max="motorPulseLimits.max"
                                     :step="1"
                                     size="xs"
                                     orientation="vertical"
@@ -208,8 +208,8 @@
                             <SettingRow v-if="showAnalogSettings" :label="$t('configurationThrottleMaximum')" fullWidth>
                                 <UInputNumber
                                     v-model="fcStore.motorConfig.maxthrottle"
-                                    :min="0"
-                                    :max="2000"
+                                    :min="motorPulseLimits.min"
+                                    :max="motorPulseLimits.max"
                                     :step="1"
                                     size="xs"
                                     orientation="vertical"
@@ -246,8 +246,8 @@
                                 <SettingRow :label="$t('configuration3dDeadbandLow')" fullWidth>
                                     <UInputNumber
                                         v-model="fcStore.motor3dConfig.deadband3d_low"
-                                        :min="1250"
-                                        :max="1600"
+                                        :min="deadband3dLimits.low.min"
+                                        :max="deadband3dLimits.low.max"
                                         :step="1"
                                         size="xs"
                                         orientation="vertical"
@@ -258,8 +258,8 @@
                                 <SettingRow :label="$t('configuration3dDeadbandHigh')" fullWidth>
                                     <UInputNumber
                                         v-model="fcStore.motor3dConfig.deadband3d_high"
-                                        :min="1400"
-                                        :max="1750"
+                                        :min="deadband3dLimits.high.min"
+                                        :max="deadband3dLimits.high.max"
                                         :step="1"
                                         size="xs"
                                         orientation="vertical"
@@ -818,9 +818,13 @@ const { motorsTestingEnabled, motorValues, masterValue, slidersDisabled, sendMot
     useMotorTesting(configHasChanged, showWarningDialog, digitalProtocolConfigured, zeroThrottleValue);
 
 // Initialize configuration tracking
-const { setupConfigWatchers } = useMotorConfiguration(motorsState, motorsTestingEnabled, () => {
-    motorsTestingEnabled.value = false;
-});
+const { setupConfigWatchers, motorPulseLimits, deadband3dLimits } = useMotorConfiguration(
+    motorsState,
+    motorsTestingEnabled,
+    () => {
+        motorsTestingEnabled.value = false;
+    },
+);
 
 // Initialize data polling
 useMotorDataPolling(motorsTestingEnabled);

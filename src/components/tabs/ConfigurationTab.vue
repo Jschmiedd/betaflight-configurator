@@ -142,14 +142,7 @@
                                 :label="$t('configurationDshotBeaconTone')"
                                 :help="$t('configurationUseDshotBeeper')"
                             >
-                                <USelect
-                                    v-model="dshotBeaconTone"
-                                    class="min-w-24"
-                                    :items="[
-                                        { label: $t('portsTelemetryDisabled'), value: 0 },
-                                        ...[1, 2, 3, 4, 5].map((i) => ({ label: String(i), value: i })),
-                                    ]"
-                                />
+                                <USelect v-model="dshotBeaconTone" class="min-w-24" :items="dshotBeaconToneItems" />
                             </SettingRow>
                             <div class="flex gap-2">
                                 <UButton
@@ -246,8 +239,9 @@ import { runTabLoad } from "@/composables/useTabLoad";
 import { useConfigurationData } from "@/composables/configuration/useConfigurationData";
 import { gui_log } from "../../js/gui_log";
 import { i18n } from "../../js/localization";
+import { useTranslation } from "i18next-vue";
 import semver from "semver";
-import { API_VERSION_1_45, API_VERSION_1_46, API_VERSION_1_47 } from "../../js/data_storage";
+import { API_VERSION_1_45, API_VERSION_1_46, API_VERSION_1_47, API_VERSION_1_49 } from "../../js/data_storage";
 import { updateTabList } from "../../js/utils/updateTabList";
 import BaseTab from "./BaseTab.vue";
 import WikiButton from "../elements/WikiButton.vue";
@@ -316,7 +310,17 @@ export default defineComponent({
             return fcStore.beepers.dshotBeaconConditions._beepers;
         });
 
-        const dshotBeaconTone = ref(0); // 0 = disabled
+        const { t } = useTranslation();
+        const dshotBeaconTone = ref(0); // 0 = disabled, only offered before API 1.49
+
+        // From API 1.49 the firmware keeps tones 1-5 only, so "disabled" is not offered
+        const dshotBeaconToneItems = computed(() => {
+            const tones = [1, 2, 3, 4, 5].map((i) => ({ label: String(i), value: i }));
+            if (semver.gte(fcStore.config.apiVersion, API_VERSION_1_49)) {
+                return tones;
+            }
+            return [{ label: t("portsTelemetryDisabled"), value: 0 }, ...tones];
+        });
 
         const syncBeeperStateFromStore = () => {
             if (!fcStore.beepers) {
@@ -567,6 +571,7 @@ export default defineComponent({
             beepersList,
             dshotBeaconConditionsList,
             dshotBeaconTone,
+            dshotBeaconToneItems,
             isFeatureEnabled,
             toggleFeature,
             isBeeperEnabled,

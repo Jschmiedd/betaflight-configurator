@@ -1,3 +1,24 @@
+/*
+ * This file is part of Betaflight.
+ *
+ * Betaflight is free software. You can redistribute this software
+ * and/or modify this software under the terms of the GNU General
+ * Public License as published by the Free Software Foundation,
+ * either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * Betaflight is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ *
+ * See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public
+ * License along with this software.
+ *
+ * If not, see <http://www.gnu.org/licenses/>.
+ */
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, shallowMount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
@@ -11,6 +32,7 @@ import { ipCoordinates } from "../../src/js/utils/ipGeolocation";
 import MSP from "../../src/js/msp";
 import MSPCodes from "../../src/js/msp/MSPCodes";
 import { gui_log } from "../../src/js/gui_log";
+import { inputNumberLimits } from "../inputNumberLimits";
 
 const data = vi.hoisted(() => ({
     loadSensorsConfig: vi.fn(),
@@ -528,5 +550,45 @@ describe("SensorsTab legacy magnetometer calibration", () => {
         const alert = statusRegion(wrapper).find('[role="alert"]');
         expect(alert.exists()).toBe(true);
         expect(alert.text()).toContain("magCalibrationNotSent");
+    });
+});
+
+describe("SensorsTab magnetic declination limit", () => {
+    let wrapper: Wrapper;
+
+    beforeEach(() => {
+        vi.resetAllMocks();
+        gates.length = 0;
+        setActivePinia(createPinia());
+        localStorage.clear();
+        data.loadSensorsConfig.mockResolvedValue(undefined);
+        data.sendSensorsConfig.mockResolvedValue(undefined);
+        data.loadGpsData.mockResolvedValue(undefined);
+    });
+
+    afterEach(() => {
+        wrapper.unmount();
+    });
+
+    async function maxAt(apiVersion: string) {
+        const fcStore = useFlightControllerStore();
+        fcStore.config.apiVersion = apiVersion;
+        fcStore.config.activeSensors = 0b100; // mag only
+        // the release that goes with each API version; both have MSP CLI, so the declination input is shown
+        fcStore.config.flightControllerVersion = apiVersion === "1.49.0" ? "2026.12.0" : "2025.12.0";
+        fcStore.compassConfig.mag_declination = 12.3;
+        wrapper = mountTab();
+        await flushPromises();
+        const { min, max } = inputNumberLimits(wrapper, 12.3);
+        expect(min).toBe(-max);
+        return max;
+    }
+
+    it("keeps 180 degrees up to API 1.48", async () => {
+        expect(await maxAt("1.48.0")).toBe(180);
+    });
+
+    it("uses the firmware maximum of 30.0 degrees from API 1.49", async () => {
+        expect(await maxAt("1.49.0")).toBe(30);
     });
 });

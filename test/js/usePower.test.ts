@@ -108,3 +108,27 @@ describe("usePower", () => {
         expect(mspPromise).not.toHaveBeenCalledWith(MSPCodes.MSP_BATTERY_CONFIG);
     });
 });
+
+describe("usePower amperage offset limits", () => {
+    beforeEach(() => {
+        setActivePinia(createPinia());
+        fcStore = useFlightControllerStore();
+        fcStore.resetState();
+    });
+
+    it("keeps the signed range for every meter up to API 1.48", () => {
+        fcStore.config.apiVersion = "1.48.0";
+        const power = usePower();
+
+        expect(power.getAmperageOffsetLimits(10)).toEqual({ min: -32000, max: 32000 });
+        expect(power.getAmperageOffsetLimits(80)).toEqual({ min: -32000, max: 32000 });
+    });
+
+    it("limits the virtual meter offset to 0-16000 from API 1.49, the ADC meter keeps its range", () => {
+        fcStore.config.apiVersion = "1.49.0";
+        const power = usePower();
+
+        expect(power.getAmperageOffsetLimits(10)).toEqual({ min: -32000, max: 32000 });
+        expect(power.getAmperageOffsetLimits(80)).toEqual({ min: 0, max: 16000 });
+    });
+});

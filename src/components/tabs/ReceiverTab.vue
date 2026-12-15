@@ -395,7 +395,7 @@
                                 >
                                     <UInputNumber
                                         v-model="rcDeadbandConfig.deadband3d_throttle"
-                                        :min="0"
+                                        :min="deadband3dThrottleMin"
                                         :max="100"
                                         :step="1"
                                         orientation="vertical"
@@ -628,7 +628,7 @@ import { bit_check } from "@/js/bit";
 import { get as getConfig, set as setConfig } from "@/js/ConfigStorage";
 import { updateTabList } from "@/js/utils/updateTabList";
 import { gui_log } from "@/js/gui_log";
-import { API_VERSION_1_45, API_VERSION_1_47 } from "@/js/data_storage";
+import { API_VERSION_1_45, API_VERSION_1_47, API_VERSION_1_49 } from "@/js/data_storage";
 import { MD5 } from "crypto-es";
 import semver from "semver";
 import * as THREE from "three";
@@ -908,6 +908,8 @@ const showElrsModelId = computed(
 );
 
 const showThrottleSmoothingOptions = computed(() => semver.gte(fcStore.config.apiVersion, API_VERSION_1_47));
+// DEADBAND3D_THROTTLE_MIN from API 1.49
+const deadband3dThrottleMin = computed(() => (semver.gte(fcStore.config.apiVersion, API_VERSION_1_49) ? 1 : 0));
 
 const showAutoFactor = computed(
     () =>

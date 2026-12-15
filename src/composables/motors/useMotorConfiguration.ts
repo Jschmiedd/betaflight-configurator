@@ -25,8 +25,10 @@
  * Based on original motors.js disableHandler
  */
 
-import { watch, type Ref } from "vue";
+import { computed, watch, type Ref } from "vue";
+import semver from "semver";
 import { useFlightControllerStore } from "@/stores/fc";
+import { API_VERSION_1_49 } from "@/js/data_storage";
 import type { MotorConfigKey, MotorDefaults, MotorsState } from "./useMotorsState";
 
 export function useMotorConfiguration(
@@ -167,7 +169,18 @@ export function useMotorConfiguration(
         );
     };
 
+    // PWM_PULSE_MIN, and the 1500 middle for the 3D deadband, from API 1.49
+    const isApi149 = computed(() => semver.gte(fcStore.config.apiVersion, API_VERSION_1_49));
+    const motorPulseLimits = computed(() => (isApi149.value ? { min: 750, max: 2000 } : { min: 0, max: 2000 }));
+    const deadband3dLimits = computed(() =>
+        isApi149.value
+            ? { low: { min: 1250, max: 1500 }, high: { min: 1500, max: 1750 } }
+            : { low: { min: 1250, max: 1600 }, high: { min: 1400, max: 1750 } },
+    );
+
     return {
         setupConfigWatchers,
+        motorPulseLimits,
+        deadband3dLimits,
     };
 }

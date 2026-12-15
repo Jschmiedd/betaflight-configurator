@@ -139,8 +139,8 @@
                                 <SettingRow :label="$t('failsafeThrottleItem')">
                                     <UInputNumber
                                         v-model="failsafeConfig.failsafe_throttle"
-                                        :min="0"
-                                        :max="2000"
+                                        :min="limits.failsafeThrottle.min"
+                                        :max="limits.failsafeThrottle.max"
                                         :step="1"
                                         size="xs"
                                         orientation="vertical"
@@ -650,6 +650,7 @@ const limits = computed(() => {
         throttleHover: { min: 1000, max: 2000 },
         minStartDist: { min: 50, max: 1000 }, // gps_rescue_min_dth
         minSats: { min: 5, max: 50 }, // unchanged across all versions
+        failsafeThrottle: { min: 0, max: 2000 },
     };
 
     // 4.4. min_dth becomes min_start_dist, initial_alt becomes return_alt and
@@ -707,6 +708,7 @@ const limits = computed(() => {
     if (gte(API_VERSION_1_49)) {
         Object.assign(l, {
             groundSpeed: { min: 2, max: 30 },
+            failsafeThrottle: { min: 750, max: 2000 }, // PWM_PULSE_MIN (betaflight#15812)
         });
     }
 

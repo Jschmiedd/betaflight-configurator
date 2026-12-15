@@ -24,7 +24,7 @@ import semver from "semver";
 import { i18n } from "../js/localization";
 import { getTracking } from "../js/Analytics";
 import { mspHelper } from "../js/msp/MSPHelper";
-import { API_VERSION_1_44, API_VERSION_1_48 } from "../js/data_storage";
+import { API_VERSION_1_44, API_VERSION_1_48, API_VERSION_1_49 } from "../js/data_storage";
 import { useFlightControllerStore } from "@/stores/fc";
 import MSP from "../js/msp";
 import MSPCodes, { MSP2TextType } from "../js/msp/MSPCodes";
@@ -173,6 +173,14 @@ export function usePower() {
             (batteryConfig.voltageMeterSource === 1 && meter.id === 10) ||
             (batteryConfig.voltageMeterSource === 2 && meter.id >= 50)
         );
+    };
+
+    // From API 1.49 the firmware reads the virtual meter (id 80) offset as unsigned
+    const getAmperageOffsetLimits = (id: number) => {
+        if (id === 80 && semver.gte(fcStore.config.apiVersion, API_VERSION_1_49)) {
+            return { min: 0, max: 16000 };
+        }
+        return { min: -32000, max: 32000 };
     };
 
     // Check if current meter should be visible
@@ -607,6 +615,7 @@ export function usePower() {
         currentMeterTypes,
         getVoltageMeterLabel,
         getAmperageMeterLabel,
+        getAmperageOffsetLimits,
         isVoltageMeterVisible,
         isCurrentMeterVisible,
         loadData,
